@@ -2,7 +2,7 @@
 
 WordPress plugin: the server-to-server control channel between the Impressions hub/CLI and each client site. One copy per client site.
 
-**Current release: v0.9.8** (2026-11-17). Next: v0.10.0 (safe Trash for media and posts, restore, activity log), pending release. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
+**Current release: v0.10.0** (2026-12-12). Next: v0.10.1 (fixes confirm_trash being ignored, adds featured_media to GET /posts/{id}), pending release. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
 
 ## Releasing
 1. Bump `Version:` in `impressions-control.php` and `IMP_VERSION` (both).

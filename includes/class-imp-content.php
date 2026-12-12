@@ -522,6 +522,7 @@ class IMP_Content {
 			'date'       => $p->post_date,
 			'content'    => $p->post_content,
 			'excerpt'    => $p->post_excerpt,
+			'featured_media' => get_post_thumbnail_id( $p->ID ) ?: null, // v0.10.1
 			'categories' => wp_get_post_categories( $p->ID, [ 'fields' => 'names' ] ),
 			'tags'       => wp_get_post_tags( $p->ID, [ 'fields' => 'names' ] ),
 		];
