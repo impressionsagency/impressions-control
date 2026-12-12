@@ -1,6 +1,6 @@
 <?php
 /**
- * Impressions Control — v0.10.0 · Module: safe Trash for media and posts
+ * Impressions Control — v0.10.1 · Module: safe Trash for media and posts
  *
  *   POST /media/{id}/trash    dry run by default; confirm_trash:true to act
  *   POST /posts/{id}/trash    same, plus confirm_published for live posts
@@ -234,7 +234,7 @@ class IMP_Trash {
 		}
 		$b       = (array) $req->get_json_params();
 		$confirm = self::flag( $b, 'confirm_trash' );
-		$dry     = ! $confirm || self::flag( $b, 'dry_run', true );
+		$dry     = ! $confirm || self::flag( $b, 'dry_run', false ); // dry unless confirmed; explicit dry_run:true still wins
 		$allow   = self::flag( $b, 'allow_in_use' );
 
 		$info      = self::media_info( $a );
@@ -306,7 +306,7 @@ class IMP_Trash {
 		}
 		$b       = (array) $req->get_json_params();
 		$confirm = self::flag( $b, 'confirm_trash' );
-		$dry     = ! $confirm || self::flag( $b, 'dry_run', true );
+		$dry     = ! $confirm || self::flag( $b, 'dry_run', false ); // dry unless confirmed; explicit dry_run:true still wins
 		$conf_pub = self::flag( $b, 'confirm_published' );
 
 		$is_live = in_array( $p->post_status, self::LIVE, true );
