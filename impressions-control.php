@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Impressions Control
  * Description: Agent-API control center for Impressions-managed sites. Authenticated REST endpoints for state, settings, pages, media, galleries, Elementor saves, cache clearing, blog posts, SEO fields, and the v0.4 change-history / revert safety net. Install per client.
- * Version: 0.9.8
+ * Version: 0.10.0
  * Author: Impressions Agency
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('IMP_VERSION', '0.9.8');
+define('IMP_VERSION', '0.10.0');
 define('IMP_NS',      'impressions/v1');
 define('IMP_KEY_OPT', 'imp_api_key');
 
@@ -34,6 +34,10 @@ require_once __DIR__ . '/includes/class-imp-content.php';
 /* v0.9 — design transfer: kit, site CSS/JS files, Theme Builder templates,
    Elementor pages, media/font/video import, read-back. */
 require_once __DIR__ . '/includes/class-imp-design.php';
+
+/* v0.10 — safe Trash for media + blog posts (dry run by default, one id per
+   call, never a permanent delete), restore, and the activity log. */
+require_once __DIR__ . '/includes/class-imp-trash.php';
 
 /* ============================================================
    SAFE THEME FOR HUB WRITES (v0.9.3)
@@ -913,6 +917,11 @@ add_action('admin_menu', function () {
             ['GET',  '/media-search',   'Search Media Library — returns id, url, width, height'],
             ['GET',  '/media',          'Browse/paginate the Media Library (NEW v0.5)'],
             ['POST', '/media/{id}',     'Update media metadata: alt_text, title, caption, description (NEW v0.5)'],
+            ['POST', '/media/{id}/trash',   'Move ONE image to the Trash. Dry run unless confirm_trash:true; refuses live use unless allow_in_use (NEW v0.10)'],
+            ['POST', '/posts/{id}/trash',   'Move ONE blog post to the Trash. Dry run unless confirm_trash:true; live posts need confirm_published (NEW v0.10)'],
+            ['POST', '/media/{id}/restore', 'Take an image back out of the Trash (NEW v0.10)'],
+            ['POST', '/posts/{id}/restore', 'Take a post back out of the Trash, as a draft (NEW v0.10)'],
+            ['GET',  '/activity',           'Plugin activity log: trash / restore calls, newest first (NEW v0.10)'],
             ['POST', '/posts',          'Create or update a blog post, incl. scheduling via status:future (NEW v0.5)'],
             ['GET',  '/posts',          'List posts (NEW v0.5)'],
             ['GET',  '/posts/{id}',     'Read one post\'s full content/excerpt/categories/tags (NEW v0.5.2)'],
