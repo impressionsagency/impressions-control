@@ -30,7 +30,7 @@ class IMP_Forms {
 		IMP_Revert::route( '/forms/(?P<id>\d+)',                                  'GET',  [ __CLASS__, 'handle_get' ] );
 		IMP_Revert::route( '/forms/(?P<id>\d+)',                                  'POST', [ __CLASS__, 'handle_set_form' ] );
 		IMP_Revert::route( '/forms/(?P<id>\d+)/notifications',                    'GET',  [ __CLASS__, 'handle_notifications' ] );
-		IMP_Revert::route( '/forms/(?P<id>\d+)/notifications/(?P<nid>[A-Za-z0-9]+)', 'POST', [ __CLASS__, 'handle_set_notification' ] );
+		IMP_Revert::route( '/forms/(?P<id>\d+)/notifications/(?P<nid>[A-Za-z0-9_-]+)', 'POST', [ __CLASS__, 'handle_set_notification' ] );
 	}
 
 	private static function gf_ready() {
