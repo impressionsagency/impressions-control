@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Impressions Control
  * Description: Agent-API control center for Impressions-managed sites. Authenticated REST endpoints for state, settings, pages, media, galleries, Elementor saves, cache clearing (incl. WP Engine), blog posts, SEO fields, AIOSEO global settings, Gravity Forms notifications, WordPress settings, plugins, redirects, and the change-history / revert safety net. Install per client.
- * Version: 0.11.1
+ * Version: 0.11.2
  * Author: Impressions Agency
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('IMP_VERSION', '0.11.1');
+define('IMP_VERSION', '0.11.2');
 define('IMP_NS',      'impressions/v1');
 define('IMP_KEY_OPT', 'imp_api_key');
 
