@@ -1,14 +1,14 @@
 <?php
 /**
  * Plugin Name: Impressions Control
- * Description: Agent-API control center for Impressions-managed sites. Authenticated REST endpoints for state, settings, pages, media, galleries, Elementor saves, cache clearing, blog posts, SEO fields, and the v0.4 change-history / revert safety net. Install per client.
- * Version: 0.10.1
+ * Description: Agent-API control center for Impressions-managed sites. Authenticated REST endpoints for state, settings, pages, media, galleries, Elementor saves, cache clearing (incl. WP Engine), blog posts, SEO fields, AIOSEO global settings, Gravity Forms notifications, WordPress settings, plugins, redirects, and the change-history / revert safety net. Install per client.
+ * Version: 0.11.0
  * Author: Impressions Agency
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('IMP_VERSION', '0.10.1');
+define('IMP_VERSION', '0.11.0');
 define('IMP_NS',      'impressions/v1');
 define('IMP_KEY_OPT', 'imp_api_key');
 
@@ -38,6 +38,15 @@ require_once __DIR__ . '/includes/class-imp-design.php';
 /* v0.10 — safe Trash for media + blog posts (dry run by default, one id per
    call, never a permanent delete), restore, and the activity log. */
 require_once __DIR__ . '/includes/class-imp-trash.php';
+
+/* v0.11 — shared revert store + activity log, then the modules built on it:
+   WP settings + plugin management, Gravity Forms, AIOSEO global settings,
+   redirects. Each module is its own file; revert must load first. */
+require_once __DIR__ . '/includes/class-imp-revert.php';
+require_once __DIR__ . '/includes/class-imp-wpsite.php';
+require_once __DIR__ . '/includes/class-imp-forms.php';
+require_once __DIR__ . '/includes/class-imp-aioseo.php';
+require_once __DIR__ . '/includes/class-imp-redirects.php';
 
 /* ============================================================
    SAFE THEME FOR HUB WRITES (v0.9.3)
@@ -176,6 +185,47 @@ register_activation_hook(__FILE__, function () {
     if (class_exists('IMP_Change_History'))
         IMP_Change_History::install();
 });
+
+
+/* ============================================================
+   WP ENGINE CACHE PURGE (v0.11)
+   ------------------------------------------------------------
+   Re-adds the purge that was lost between v0.5.5 and v0.10. Calls WP
+   Engine's own WpeCommon class (shipped in the host's mu-plugin) from
+   inside WordPress, so no API credentials are needed. Every call is
+   guarded: off WP Engine it simply reports detected:false.
+   page_cache_purged is true only if the page-cache purge actually ran.
+   ============================================================ */
+function imp_purge_wpengine() {
+    $out = ['cleared'=>[], 'notes'=>[], 'detected'=>false, 'page_cache_purged'=>false];
+    $out['detected'] = class_exists('WpeCommon') || function_exists('wpe_cache_flush') || defined('WPE_APIKEY') || !empty($_SERVER['IS_WPE']);
+    if (class_exists('WpeCommon')) {
+        $calls = [
+            'purge_varnish_cache' => ['wpe_page_cache', true],
+            'purge_memcached'     => ['wpe_object_cache', false],
+            'clear_maxcdn_cache'  => ['wpe_cdn_cache', false],
+        ];
+        foreach ($calls as $method => $meta) {
+            if (!method_exists('WpeCommon', $method)) continue;
+            try {
+                if ($method === 'purge_varnish_cache') WpeCommon::purge_varnish_cache(null, true);
+                else WpeCommon::$method();
+                $out['cleared'][] = $meta[0];
+                if ($meta[1]) $out['page_cache_purged'] = true;
+            } catch (\Throwable $e) {
+                $out['notes'][] = $method . ' failed: ' . $e->getMessage();
+            }
+        }
+    }
+    if (!$out['page_cache_purged'] && function_exists('wpe_cache_flush')) {
+        try { wpe_cache_flush(); $out['cleared'][] = 'wpe_cache_flush'; $out['page_cache_purged'] = true; }
+        catch (\Throwable $e) { $out['notes'][] = 'wpe_cache_flush failed: ' . $e->getMessage(); }
+    }
+    if ($out['detected'] && !$out['page_cache_purged']) {
+        $out['notes'][] = 'WP Engine detected but the page cache purge did not run. Purge it in the WP Engine portal (Caching → Clear all caches).';
+    }
+    return $out;
+}
 
 /* ============================================================
    AUTH
@@ -681,11 +731,9 @@ add_action('rest_api_init', function () {
                 $cleared[] = 'elementor_page_css_'.$post_id;
             }
 
-            // 3. WP Engine page cache (wpe_cache_flush is available on WPE servers)
-            if (function_exists('wpe_cache_flush')) {
-                wpe_cache_flush();
-                $cleared[] = 'wpe_page_cache';
-            }
+            // 3. WP Engine page cache (v0.11: real purge through WpeCommon)
+            $wpe = imp_purge_wpengine();
+            foreach ($wpe['cleared'] as $c) $cleared[] = $c;
 
             // 4. WP Super Cache
             if (function_exists('wp_cache_clear_cache')) {
@@ -922,13 +970,25 @@ add_action('admin_menu', function () {
             ['POST', '/media/{id}/restore', 'Take an image back out of the Trash (NEW v0.10)'],
             ['POST', '/posts/{id}/restore', 'Take a post back out of the Trash, as a draft (NEW v0.10)'],
             ['GET',  '/activity',           'Plugin activity log: trash / restore calls, newest first (NEW v0.10)'],
+            ['GET',  '/wp-settings',        'Allow-listed WordPress settings (front page, permalinks, title...) (NEW v0.11)'],
+            ['POST', '/wp-settings',        'Change them: dry run unless confirm:true, revertible (NEW v0.11)'],
+            ['GET',  '/plugins',            'All plugins: active, protected, version, update (NEW v0.11)'],
+            ['POST', '/plugins/deactivate', 'Deactivate; protected plugins need override_protected, Impressions Control also confirm_self_disable (NEW v0.11)'],
+            ['POST', '/plugins/activate',   'Activate plugins (NEW v0.11)'],
+            ['POST', '/plugins/delete',     'Delete ONE inactive plugin: confirm_delete + confirm_backup, not revertible (NEW v0.11)'],
+            ['GET',  '/protected-plugins',  'The protected-plugin list; POST add/remove edits it (NEW v0.11)'],
+            ['POST', '/plugins/troubleshooting', 'Troubleshooting mode: lift the protected guardrail for N minutes (NEW v0.11)'],
+            ['GET',  '/forms',              'Gravity Forms: forms, notifications; POST edits recipients etc., dry run unless confirm:true (NEW v0.11)'],
+            ['GET',  '/aioseo',             'AIOSEO global settings (Local SEO, sitemap, llms.txt...); POST writes allow-listed sections (NEW v0.11)'],
+            ['GET',  '/redirects',          'Redirects (404-only, plugin table); POST adds a batch, /redirects/delete removes (NEW v0.11)'],
+            ['POST', '/revert',             'Undo any v0.11 change by revert_id; GET /revert/history lists them (NEW v0.11)'],
             ['POST', '/posts',          'Create or update a blog post, incl. scheduling via status:future (NEW v0.5)'],
             ['GET',  '/posts',          'List posts (NEW v0.5)'],
             ['GET',  '/posts/{id}',     'Read one post\'s full content/excerpt/categories/tags (NEW v0.5.2)'],
             ['GET',  '/seo',            'Read a post\'s AIOSEO title/description/focus keyword + SEO score (v0.5.1: score added, crash-hardened)'],
             ['POST', '/seo',            'Write a post\'s AIOSEO title/description/focus keyword (v0.5.1: crash-hardened)'],
             ['POST', '/elementor-data', 'Write _elementor_data to any post + clear its CSS'],
-            ['POST', '/clear-cache',    'Clear Elementor + WPE/W3TC/WP Super Cache'],
+            ['POST', '/clear-cache',    'Clear Elementor + WP Engine page/object cache (real purge, v0.11) + W3TC/WP Super Cache'],
             ['POST', '/gallery',        'Build a full 3-container gallery page (before/gallery/after)'],
             ['GET/POST', '/design/kit',        'Read / write Elementor global kit (colors, fonts, width) with undo (NEW v0.9)'],
             ['GET/POST', '/design/assets',     'Site-wide design CSS + JS saved as versioned files, enqueued everywhere, with undo (NEW v0.9)'],

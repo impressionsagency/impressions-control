@@ -2,7 +2,7 @@
 
 WordPress plugin: the server-to-server control channel between the Impressions hub/CLI and each client site. One copy per client site.
 
-**Current release: v0.10.0** (2026-12-12). Next: v0.10.1 (fixes confirm_trash being ignored, adds featured_media to GET /posts/{id}), pending release. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
+**Current release: v0.11.0** (built 2026-12-16, **pending GitHub release**; the latest published release is v0.10.1). v0.11.0 adds WP Engine cache purge, Gravity Forms notifications, AIOSEO global settings, WordPress settings, plugin management and redirects, all revertible. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
 
 ## Releasing
 1. Bump `Version:` in `impressions-control.php` and `IMP_VERSION` (both).
@@ -16,5 +16,7 @@ Cloud Claude sessions cannot create releases (blocked by GitHub); do step 3 from
 - `/media-import`: `MEDIA_IMPORT_ALLOWLIST` in `includes/class-imp-content.php`. Entries starting with `.` are suffix matches; others are exact hostnames. Prefer exact hosts.
 - `/design/asset-import`: `IMPORT_HOSTS` in `includes/class-imp-design.php`. A separate list; adding a host to one does not add it to the other.
 - The `imp-hub` Worker does no host check of its own.
+
+v0.11.0 added no host to either list (Drive import is handled in the Worker, not the plugin).
 
 Full reference: `PLUGIN-REFERENCE.md` in `impressionsagency/imp-hub`.
