@@ -103,7 +103,7 @@ class IMP_WPSite {
 	}
 
 	public static function protected_list() {
-		$l = get_option( self::PROTECTED_OPT, null );
+		$l = IMP_Revert::opt( self::PROTECTED_OPT, null );
 		if ( ! is_array( $l ) ) { $l = self::PROTECTED_DEFAULT; }
 		return array_values( array_unique( array_map( 'strval', $l ) ) );
 	}
@@ -113,7 +113,7 @@ class IMP_WPSite {
 	}
 
 	private static function troubleshooting_until() {
-		$t = (int) get_option( self::TROUBLESHOOT_OPT, 0 );
+		$t = (int) IMP_Revert::opt( self::TROUBLESHOOT_OPT, 0 );
 		return $t > time() ? $t : 0;
 	}
 
@@ -284,7 +284,7 @@ class IMP_WPSite {
 		return [
 			'protected'   => self::protected_list(),
 			'always'      => [ 'impressions-control' ],
-			'customised'  => is_array( get_option( self::PROTECTED_OPT, null ) ),
+			'customised'  => is_array( IMP_Revert::opt( self::PROTECTED_OPT, null ) ),
 			'default'     => self::PROTECTED_DEFAULT,
 		];
 	}

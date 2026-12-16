@@ -2,7 +2,7 @@
 
 WordPress plugin: the server-to-server control channel between the Impressions hub/CLI and each client site. One copy per client site.
 
-**Current release: v0.11.1** (built 2026-12-16, **pending GitHub release**; the latest published is v0.11.0). v0.11.1 fixes Gravity Forms notification ids containing `_` or `-` (route returned 404) and makes `/aioseo` find a section in whichever store holds it (Local SEO is only in the Pro store). v0.11.0 added WP Engine cache purge, Gravity Forms notifications, AIOSEO global settings, WordPress settings, plugin management and redirects, all revertible. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
+**Current release: v0.11.2** (built 2026-12-16, **pending GitHub release**; the latest published is v0.11.0, v0.11.1 was tagged separately). v0.11.2 reads troubleshooting mode, the protected-plugin list and the revert store straight from the database, because WP Engine's persistent object cache could serve a stale "option does not exist" right after the option was first created (troubleshooting mode looked off one request after being turned on). v0.11.1 fixed Gravity Forms notification ids containing `_` or `-` and made `/aioseo` find a section in whichever store holds it. v0.11.0 added WP Engine cache purge, Gravity Forms notifications, AIOSEO global settings, WordPress settings, plugin management and redirects, all revertible. This repo (`main` + GitHub Releases) is the only source of truth for the plugin. Check the latest release before starting any plugin work. Update this line at every release.
 
 ## Releasing
 1. Bump `Version:` in `impressions-control.php` and `IMP_VERSION` (both).

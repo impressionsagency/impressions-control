@@ -220,7 +220,7 @@ class IMP_Redirects {
 
 	/** Fill in the before-state once the ids are known (record() runs first so a crash still leaves an entry). */
 	private static function set_before( $rid, $before ) {
-		$store = get_option( IMP_Revert::STORE_OPT, [] );
+		$store = IMP_Revert::opt( IMP_Revert::STORE_OPT, [] );
 		foreach ( $store as &$e ) { if ( (int) $e['id'] === (int) $rid ) { $e['before'] = $before; } }
 		unset( $e );
 		update_option( IMP_Revert::STORE_OPT, $store, false );

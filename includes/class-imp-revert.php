@@ -48,6 +48,19 @@ class IMP_Revert {
 	/*  Small helpers shared by the v0.11 modules                        */
 	/* ---------------------------------------------------------------- */
 
+	/**
+	 * Read one of the plugin's own options straight from the database, skipping
+	 * the object cache. WP Engine's persistent cache can serve a stale "this
+	 * option does not exist" for an option added moments ago (seen live on
+	 * knighthome: troubleshooting mode reported on, but the next request read it
+	 * as off). Used for the options where a stale read changes behaviour.
+	 */
+	public static function opt( $name, $default = false ) {
+		global $wpdb;
+		$v = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) );
+		return null === $v ? $default : maybe_unserialize( $v );
+	}
+
 	/** True for true / 1 / "1" / "true" only. Anything else is false. */
 	public static function flag( $v ) {
 		return true === $v || 1 === $v || '1' === $v || ( is_string( $v ) && 'true' === strtolower( $v ) );
@@ -119,7 +132,7 @@ class IMP_Revert {
 	}
 
 	private static function store() {
-		$s = get_option( self::STORE_OPT, [] );
+		$s = self::opt( self::STORE_OPT, [] );
 		return is_array( $s ) ? $s : [];
 	}
 
@@ -128,7 +141,7 @@ class IMP_Revert {
 	 * Returns the revert id to hand back to the caller.
 	 */
 	public static function record( $type, $label, $before, $extra = [], $req = null ) {
-		$n = (int) get_option( self::COUNTER_OPT, 0 ) + 1;
+		$n = (int) self::opt( self::COUNTER_OPT, 0 ) + 1;
 		update_option( self::COUNTER_OPT, $n, false );
 		$entry = array_merge( [
 			'id'          => $n,
