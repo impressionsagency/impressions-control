@@ -71,6 +71,26 @@ class IMP_AIOSEO {
 		return isset( self::STORES[ $v ] ) ? $v : 'options';
 	}
 
+	/** Stores that contain a section, in order: options, pro, dynamic. */
+	private static function stores_with( $section ) {
+		$found = [];
+		foreach ( array_keys( self::STORES ) as $key ) {
+			$d = self::load( $key );
+			if ( $d && property_exists( $d, $section ) ) { $found[] = $key; }
+		}
+		return $found;
+	}
+
+	/**
+	 * Which store to use. An explicit store always wins. Without one, the first
+	 * store that has the section (Local SEO lives only in the Pro store).
+	 */
+	private static function resolve_store( $given, $section ) {
+		if ( null !== $given && '' !== (string) $given ) { return self::store_param( $given ); }
+		$f = self::stores_with( $section );
+		return $f ? $f[0] : 'options';
+	}
+
 	/* ---- path helpers (public static + pure, unit-tested) ---- */
 
 	/** Walk a dotted path through objects/arrays. Returns [found, value]. */
@@ -127,20 +147,20 @@ class IMP_AIOSEO {
 			}
 			return [ 'stores' => $out, 'writable_sections' => self::ALLOWED_SECTIONS, 'aioseo_active' => function_exists( 'aioseo' ) ];
 		}
-		$store = self::store_param( $req->get_param( 'store' ) );
+		$store = self::resolve_store( $req->get_param( 'store' ), $section );
 		$d     = self::load( $store );
 		if ( ! $d ) { return IMP_Revert::err( 'no_store', 'Store "' . $store . '" is not present on this site', 404 ); }
 		$parts = array_values( array_filter( explode( '.', $section . ( $req->get_param( 'path' ) ? '.' . $req->get_param( 'path' ) : '' ) ), 'strlen' ) );
 		list( $found, $val ) = self::path_get( $d, $parts );
 		if ( ! $found ) { return IMP_Revert::err( 'no_path', 'No "' . implode( '.', $parts ) . '" in store "' . $store . '"', 404 ); }
-		return [ 'store' => $store, 'path' => implode( '.', $parts ), 'writable' => in_array( $parts[0], self::ALLOWED_SECTIONS, true ), 'value' => $val ];
+		return [ 'store' => $store, 'stores_with_section' => self::stores_with( $parts[0] ), 'path' => implode( '.', $parts ), 'writable' => in_array( $parts[0], self::ALLOWED_SECTIONS, true ), 'value' => $val ];
 	}
 
 	public static function handle_set( WP_REST_Request $req ) {
 		$b       = IMP_Revert::body( $req );
 		$section = (string) ( $b['section'] ?? '' );
 		$set     = isset( $b['set'] ) && is_array( $b['set'] ) ? $b['set'] : [];
-		$store   = self::store_param( $b['store'] ?? 'options' );
+		$store   = self::resolve_store( $b['store'] ?? null, $section );
 		if ( '' === $section || ! $set ) { return IMP_Revert::err( 'bad_request', 'section and set ({"path.inside.section": value}) are required' ); }
 		if ( ! in_array( $section, self::ALLOWED_SECTIONS, true ) ) {
 			return IMP_Revert::err( 'section_not_allowed', '"' . $section . '" is not a writable section. Allowed: ' . implode( ', ', self::ALLOWED_SECTIONS ), 403 );
@@ -167,7 +187,7 @@ class IMP_AIOSEO {
 		if ( $errors ) { return IMP_Revert::err( 'invalid_set', 'Nothing was changed', 400, [ 'errors' => $errors ] ); }
 		if ( ! $changes ) { return [ 'ok' => true, 'changed' => [], 'note' => 'Nothing to change: values already match.' ]; }
 		if ( ! IMP_Revert::flag( $b['confirm'] ?? false ) ) {
-			return [ 'ok' => true, 'dry_run' => true, 'store' => $store, 'section' => $section, 'would_change' => $changes, 'note' => 'Repeat with confirm:true to apply.' ];
+			return [ 'ok' => true, 'dry_run' => true, 'store' => $store, 'stores_with_section' => self::stores_with( $section ), 'section' => $section, 'would_change' => $changes, 'note' => 'Repeat with confirm:true to apply.' ];
 		}
 		$rid = IMP_Revert::record( 'aioseo', 'AIOSEO ' . $store . '.' . $section . ': ' . implode( ', ', array_keys( $changes ) ), [ 'store' => $store, 'section' => $section, 'paths' => $before ], [], $req );
 		self::save( $store, $work );
